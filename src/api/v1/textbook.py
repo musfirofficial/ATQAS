@@ -1,149 +1,83 @@
-import json
+import os
 import uuid
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, Header, HTTPException, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from rag import (
-    DEFAULT_COLLECTION_NAME,
-    create_chunks_from_dataset,
-    get_qdrant_client,
-    upsert_chunks,
-)
+from rag import delete_textbook_points
 from src.crud.textbook import (
     create_textbook_record,
+    delete_textbook_by_id,
     get_textbook_by_id,
     get_textbook_by_title,
     get_textbooks,
 )
-from src.db.models import TextBookStatus
 from src.db.session import get_session
-from src.schema.textbook import TextBookResponse
+from src.schema.textbook import TextBookCreate, TextBookResponse
 
 router = APIRouter(prefix="/textbooks", tags=["Textbooks"])
 
 
 # ==============================================================================
-# Embed and store uploaded dataset
+# Admin Key Verification Dependency
+# ==============================================================================
+
+
+def verify_admin_key(
+    x_admin_key: str | None = Header(
+        None,
+        alias="X-Admin-Key",
+        description="Admin secret key required for write operations",
+    ),
+) -> None:
+    """
+    Protects administrative write operations (POST, DELETE).
+    If ADMIN_API_KEY is configured in the environment (.env), incoming requests
+    must supply a matching X-Admin-Key header.
+    If ADMIN_API_KEY is not set, write operations are permitted (development mode).
+    """
+    admin_key = os.getenv("ADMIN_API_KEY")
+    if admin_key and x_admin_key != admin_key:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or missing X-Admin-Key header.",
+        )
+
+
+# ==============================================================================
+# Register a Textbook Record (Metadata Only)
 # ==============================================================================
 
 
 @router.post(
-    "/upload",
+    "/",
     response_model=TextBookResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Upload and index a textbook dataset JSON file",
+    summary="Register a textbook metadata record",
+    dependencies=[Depends(verify_admin_key)],
 )
-async def upload_textbook_dataset(
-    file: UploadFile = File(..., description="Extracted textbook JSON dataset file"),
+async def register_textbook(
+    payload: TextBookCreate,
     db: AsyncSession = Depends(get_session),
 ):
     """
-    Ingests an extracted textbook JSON dataset file:
-    1. Quick check: rejects if textbook title is already in SQL.
-    2. Chunks and embeds into Qdrant (Dense BGE-small + Sparse BM25).
-    3. Saves textbook record in SQL database.
+    Registers an indexed textbook in the SQL catalog.
+    Heavy chunking and vector embedding are performed beforehand by the ingestion script;
+    this endpoint records textbook metadata in SQL.
     """
-    if not file.filename or not file.filename.endswith(".json"):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Only .json dataset files are accepted.",
-        )
-
-    content = await file.read()
-    try:
-        data = json.loads(content)
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Invalid JSON file format: {e}",
-        )
-
-    # Support either list of pages directly or dict with {"metadata": ..., "pages": ...}
-    if isinstance(data, list):
-        pages = data
-        meta = pages[0] if pages else {}
-        title = (
-            meta.get("title")
-            or meta.get("document_name")
-            or file.filename.rsplit(".", 1)[0]
-        )
-    elif isinstance(data, dict):
-        pages = data.get("pages", [])
-        meta = data.get("metadata", {})
-        title = (
-            meta.get("title")
-            or meta.get("document_name")
-            or file.filename.rsplit(".", 1)[0]
-        )
-    else:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Unexpected JSON format. Expected list of pages or object containing 'pages'.",
-        )
-
-    if not pages:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Dataset contains no page records.",
-        )
-
-    # --------------------------------------------------------------------------
-    # 1. Fast SQL Check
-    # --------------------------------------------------------------------------
-    existing = await get_textbook_by_title(db, title=title)
+    existing = await get_textbook_by_title(db, title=payload.title)
     if existing:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Textbook '{title}' is already registered in the database.",
+            detail=f"Textbook '{payload.title}' is already registered in the database.",
         )
 
-    # --------------------------------------------------------------------------
-    # 2. Chunk, Embed & Store in Qdrant
-    # --------------------------------------------------------------------------
-    try:
-        dataset_input = {"metadata": meta, "pages": pages} if meta else pages
-        chunks = create_chunks_from_dataset(dataset_input, title=title)
-        if not chunks:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="No chunks could be produced from dataset.",
-            )
-
-        qdrant_client = get_qdrant_client()
-        upsert_chunks(
-            chunks=chunks,
-            client=qdrant_client,
-            collection_name=DEFAULT_COLLECTION_NAME,
-        )
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Vector store indexing failed: {e}",
-        )
-
-    # --------------------------------------------------------------------------
-    # 3. Create Row in SQL DB
-    # --------------------------------------------------------------------------
-    total_pages = meta.get("total_pages", len(pages))
-    book = await create_textbook_record(
-        db=db,
-        title=title,
-        total_pages=total_pages,
-        collection_name=DEFAULT_COLLECTION_NAME,
-        grade=meta.get("grade"),
-        subject=meta.get("subject"),
-        medium=meta.get("medium", "english"),
-        edition=str(meta.get("edition")) if meta.get("edition") is not None else None,
-        path=file.filename,
-        status=TextBookStatus.READY,
-    )
-
-    return book
+    new_book = await create_textbook_record(db=db, textbook_in=payload)
+    return new_book
 
 
 # ==============================================================================
-# Get all textboks
+# List All Textbooks
 # ==============================================================================
 
 
@@ -162,7 +96,7 @@ async def list_textbooks(
 
 
 # ==============================================================================
-# Get Details for given textbook
+# Get Details for a Single Textbook
 # ==============================================================================
 
 
@@ -183,3 +117,37 @@ async def get_textbook(
             detail=f"Textbook with ID {textbook_id} not found.",
         )
     return book
+
+
+# ==============================================================================
+# Delete a Textbook
+# ==============================================================================
+
+
+@router.delete(
+    "/{textbook_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete a textbook record and clean up vector index",
+    dependencies=[Depends(verify_admin_key)],
+)
+async def delete_textbook(
+    textbook_id: uuid.UUID,
+    db: AsyncSession = Depends(get_session),
+):
+    """
+    Deletes a textbook record from SQL and cleans up associated vector points from Qdrant.
+    """
+    book = await get_textbook_by_id(db=db, textbook_id=textbook_id)
+    if not book:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Textbook with ID {textbook_id} not found.",
+        )
+
+    # 1. Delete SQL database row
+    await delete_textbook_by_id(db=db, textbook_id=textbook_id)
+
+    # 2. Delete corresponding vector points in Qdrant by textbook title
+    delete_textbook_points(title=book.title)
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

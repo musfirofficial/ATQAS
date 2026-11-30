@@ -5,11 +5,11 @@ from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.db.models import TextBook
-from src.schema.textbook import TextBokCreate
+from src.schema.textbook import TextBookCreate
 
 
 async def create_textbook_record(
-    db: AsyncSession, textbook_in: TextBokCreate
+    db: AsyncSession, textbook_in: TextBookCreate
 ) -> TextBook:
     """Inserts a new textbook record into the SQL database."""
     new_textbook = TextBook(**textbook_in.model_dump())
@@ -51,5 +51,6 @@ async def get_textbook_by_title(
 
 
 async def delete_textbook_by_id(db: AsyncSession, textbook_id: uuid.UUID) -> None:
-    stmt = delete(TextBook).where(TextBook.id == textbook_id)
+    stmt = delete(TextBook).where(TextBook.textbook_id == textbook_id)
     await db.execute(stmt)
+    await db.commit()

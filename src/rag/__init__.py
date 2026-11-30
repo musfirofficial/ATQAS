@@ -11,6 +11,7 @@ from .embedding import (
 from .engine import query
 from .parser.parser import parse_and_prepare_textbook
 from .vector_store import (
+    delete_textbook_points,
     get_qdrant_client,
     hybrid_search,
     init_textbook_collection,
@@ -22,6 +23,7 @@ __all__ = [
     "ROOT_DIR",
     "condense_history",
     "create_chunks_from_dataset",
+    "delete_textbook_points",
     "embed_dense",
     "embed_query_dense",
     "embed_query_sparse",

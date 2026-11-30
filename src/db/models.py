@@ -21,13 +21,6 @@ class UserRole(str, enum.Enum):
     STUDENT = "student"
 
 
-class TextBookStatus(str, enum.Enum):
-    PENDING = "pending"
-    PROCESSING = "processing"
-    READY = "ready"
-    FAILED = "failed"
-
-
 class User(Base):
     __tablename__ = "users"
 
@@ -48,7 +41,6 @@ class TextBook(Base):
     textbook_id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    status: Mapped[TextBookStatus] = mapped_column(default=TextBookStatus.READY)
     title: Mapped[str] = mapped_column(String(255), nullable=False, unique=True)
     grade: Mapped[int | None] = mapped_column(Integer, nullable=True)
     subject: Mapped[str | None] = mapped_column(String(100), nullable=True)

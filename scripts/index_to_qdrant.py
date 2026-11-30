@@ -1,7 +1,11 @@
 import argparse
+import json
+import os
 import sys
 import time
 from pathlib import Path
+
+import httpx
 
 # Ensure project root is in sys.path
 ROOT_PATH = Path(__file__).resolve().parents[1]
@@ -35,9 +39,93 @@ def resolve_dataset_path(path_str: str) -> Path:
     raise FileNotFoundError(f"Extracted dataset not found: '{path_str}'")
 
 
+def register_textbook_in_api(
+    metadata: dict,
+    api_url: str,
+    admin_key: str | None = None,
+) -> bool:
+    """
+    Sends an HTTP POST to /api/v1/textbooks/ to register textbook metadata in SQL.
+    Returns True if registered or already exists, False on failure.
+    """
+    endpoint = f"{api_url.rstrip('/')}/api/v1/textbooks/"
+    headers = {"Content-Type": "application/json"}
+    if admin_key:
+        headers["X-Admin-Key"] = admin_key
+
+    title = metadata.get("title")
+    if not title:
+        print("  -> [API SKIP] Missing textbook title; skipping API registration.")
+        return False
+
+    payload = {
+        "title": title,
+        "grade": metadata.get("grade"),
+        "subject": metadata.get("subject"),
+        "medium": metadata.get("medium", "english"),
+        "edition": str(metadata["edition"])
+        if metadata.get("edition") is not None
+        else None,
+    }
+
+    try:
+        with httpx.Client(timeout=15.0) as client:
+            resp = client.post(endpoint, json=payload, headers=headers)
+            if resp.status_code == 201:
+                book_id = resp.json().get("textbook_id")
+                print(f"  -> [API REGISTERED] Saved in SQL catalog (ID: {book_id})")
+                return True
+            elif resp.status_code == 400 and "already registered" in resp.text.lower():
+                print(
+                    f"  -> [API CATALOG] Textbook '{title}' is already registered in SQL."
+                )
+                return True
+            elif resp.status_code == 401:
+                print(
+                    "  -> [API WARNING] Registration unauthorized (HTTP 401). Check --admin-key or ADMIN_API_KEY."
+                )
+                return False
+            else:
+                print(
+                    f"  -> [API WARNING] Registration failed (HTTP {resp.status_code}): {resp.text[:150]}"
+                )
+                return False
+    except Exception as e:
+        print(f"  -> [API OFFLINE] Could not connect to API server at {endpoint}: {e}")
+        # Direct database fallback if API is not running
+        try:
+            import asyncio
+
+            from src.crud.textbook import create_textbook_record, get_textbook_by_title
+            from src.db.session import async_session, engine
+            from src.schema.textbook import TextBookCreate
+
+            async def _direct_register():
+                async with async_session() as session:
+                    existing = await get_textbook_by_title(session, title=title)
+                    if existing:
+                        print(
+                            f"  -> [SQL CATALOG] Textbook '{title}' is already registered in database."
+                        )
+                        await engine.dispose()
+                        return True
+                    tb_in = TextBookCreate(**payload)
+                    rec = await create_textbook_record(session, tb_in)
+                    print(
+                        f"  -> [SQL REGISTERED] Saved directly into database (ID: {rec.textbook_id})"
+                    )
+                await engine.dispose()
+                return True
+
+            return asyncio.run(_direct_register())
+        except Exception as db_err:
+            print(f"  -> [SQL WARNING] Direct DB registration failed: {db_err}")
+            return False
+
+
 def main():
     parser = argparse.ArgumentParser(
-        description="Textbook Ingestion Step 2: Embed (Dense + BM25) and store chunks into persistent Qdrant."
+        description="Textbook Ingestion Step 2: Embed (Dense + BM25), upsert to Qdrant, and register in SQL API."
     )
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument(
@@ -71,6 +159,23 @@ def main():
         action="store_true",
         help="Recreate/clear collection before indexing (WARNING: removes existing points in this collection).",
     )
+    parser.add_argument(
+        "--api-url",
+        type=str,
+        default=os.getenv("API_URL", "http://localhost:8000"),
+        help="Base URL of the FastAPI query server (default: $API_URL or 'http://localhost:8000').",
+    )
+    parser.add_argument(
+        "--admin-key",
+        type=str,
+        default=os.getenv("ADMIN_API_KEY"),
+        help="Admin secret key for X-Admin-Key header (default: $ADMIN_API_KEY).",
+    )
+    parser.add_argument(
+        "--no-register",
+        action="store_true",
+        help="Skip registering the textbook in the FastAPI SQL catalog after indexing.",
+    )
 
     args = parser.parse_args()
 
@@ -94,6 +199,8 @@ def main():
     print(f"Target Collection : '{args.collection}'")
     print(f"Total Datasets    : {len(target_files)}")
     print(f"Embedding Batch   : {args.batch_size}")
+    if not args.no_register:
+        print(f"API Target        : {args.api_url}")
     if args.recreate:
         print("Collection Mode   : RECREATE (Wiping old collection)")
     print("-" * 70)
@@ -105,6 +212,7 @@ def main():
     )
 
     total_chunks_indexed = 0
+    total_registered = 0
     t_start_all = time.time()
 
     for idx, json_file in enumerate(target_files, 1):
@@ -127,6 +235,29 @@ def main():
         total_chunks_indexed += count
         print(f"  -> Indexed {count} chunks in {time.time() - t0:.1f}s")
 
+        # 3. Automatically register in SQL database via API
+        if not args.no_register:
+            # Extract book metadata from JSON root or from chunk metadata
+            book_meta = {}
+            try:
+                with open(json_file, "r", encoding="utf-8") as f:
+                    d = json.load(f)
+                    if isinstance(d, dict) and d.get("metadata"):
+                        book_meta = dict(d["metadata"])
+            except Exception:
+                pass
+
+            if not book_meta.get("title") and chunks:
+                book_meta = chunks[0].metadata
+
+            registered = register_textbook_in_api(
+                metadata=book_meta,
+                api_url=args.api_url,
+                admin_key=args.admin_key,
+            )
+            if registered:
+                total_registered += 1
+
     col_info = client.get_collection(args.collection)
     total_in_col = col_info.points_count
 
@@ -135,6 +266,8 @@ def main():
     print(f"   • Datasets Processed  : {len(target_files)}")
     print(f"   • New Chunks Indexed  : {total_chunks_indexed}")
     print(f"   • Total Points in DB  : {total_in_col}")
+    if not args.no_register:
+        print(f"   • Textbooks Registered: {total_registered}/{len(target_files)}")
     print(f"   • Elapsed Time        : {time.time() - t_start_all:.1f}s")
     print("=" * 70 + "\n")
 

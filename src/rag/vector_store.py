@@ -1,4 +1,9 @@
 import os
+
+# ==============================================================================
+# Create or Recreate Qdrant Client
+# ==============================================================================
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -11,12 +16,6 @@ from .embedding import (
     embed_query_sparse,
     prepare_qdrant_points,
 )
-
-# ==============================================================================
-# ==============================================================================
-# Create or Recreate Qdrant Client
-# ==============================================================================
-import sys
 
 _client_cache: dict[str, QdrantClient] = getattr(sys, "_qdrant_client_cache", None)
 if _client_cache is None:
@@ -39,8 +38,18 @@ def get_qdrant_client(
     env_url = os.getenv("QDRANT_URL")
     env_api_key = os.getenv("QDRANT_API_KEY")
 
-    if url or env_url:
-        return QdrantClient(url=url or env_url, api_key=api_key or env_api_key)
+    effective_url = url or env_url
+    if effective_url:
+        cache_key = f"remote:{effective_url}"
+        if cache_key in _client_cache:
+            return _client_cache[cache_key]
+        client = QdrantClient(
+            url=effective_url,
+            api_key=api_key or env_api_key,
+            timeout=60,
+        )
+        _client_cache[cache_key] = client
+        return client
 
     cache_key = str(path)
     if cache_key in _client_cache:
@@ -116,7 +125,9 @@ def init_textbook_collection(
                     )
                 except Exception:
                     pass
-        print(f"[QDRANT] Payload indexes configured for: {[f[0] for f in filter_fields]}")
+        print(
+            f"[QDRANT] Payload indexes configured for: {[f[0] for f in filter_fields]}"
+        )
 
 
 # ==============================================================================
@@ -146,8 +157,8 @@ def upsert_chunks(
     print(f"[QDRANT] Embedding and preparing {total_chunks} points...")
     points = prepare_qdrant_points(chunks, batch_size=batch_size)
 
-    # Upsert in batches of 100 points
-    upsert_batch_size = 100
+    # Upsert in safe batches of 32 points to avoid write timeouts over WAN
+    upsert_batch_size = 32
     for i in range(0, len(points), upsert_batch_size):
         batch = points[i : i + upsert_batch_size]
         client.upsert(collection_name=collection_name, points=batch)
@@ -215,3 +226,36 @@ def hybrid_search(
         limit=top_k,
     )
     return results.points
+
+
+# ==============================================================================
+# Delete Textbook Points by Title
+# ==============================================================================
+
+
+def delete_textbook_points(
+    title: str,
+    client: QdrantClient | None = None,
+    collection_name: str = DEFAULT_COLLECTION_NAME,
+) -> None:
+    """Deletes all indexed vector points associated with a textbook title from Qdrant."""
+    if client is None:
+        client = get_qdrant_client()
+    try:
+        if client.collection_exists(collection_name):
+            client.delete(
+                collection_name=collection_name,
+                points_selector=models.FilterSelector(
+                    filter=models.Filter(
+                        must=[
+                            models.FieldCondition(
+                                key="title",
+                                match=models.MatchValue(value=title),
+                            )
+                        ]
+                    )
+                ),
+            )
+            print(f"[QDRANT DELETE] Removed points for textbook: '{title}'")
+    except Exception as e:
+        print(f"[WARNING] Failed to delete Qdrant points for '{title}': {e}")

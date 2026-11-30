@@ -18,3 +18,7 @@ data/chroma_db/
 data/cache/
 data/extracted
 data/qdrant_db
+
+
+README.md
+todo.md
