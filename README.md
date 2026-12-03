@@ -60,17 +60,10 @@ Replace `textbook.json` with the dataset filename reported by the parser. For on
 
 ## Retrieval benchmark
 
-Local Qdrant index · 400 questions · December 3, 2026
-
-```text
-Hit Rate @ 1    63.00% (252/400)
-Hit Rate @ 3    86.75% (347/400)
-Hit Rate @ 5    90.50% (362/400)
-MRR @ 5          0.7452
-```
-
 To evaluate the published textbook catalog, run:
 
 ```bash
 uv run python eval/evaluate_retrieval.py --published-only
 ```
+
+![alt text](assets/image.png)
