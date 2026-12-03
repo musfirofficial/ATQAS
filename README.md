@@ -13,7 +13,7 @@ Textbook ingestion runs on a local computer. It extracts PDF content, splits it 
 **Stack** · Python, FastAPI, PyMuPDF, Gemini, FastEmbed, Qdrant, SQLAlchemy, PostgreSQL or SQLite, Groq, React, and Vite.
 
 ```mermaid
-flowchart LR
+flowchart TD
     subgraph Local["Local textbook ingestion"]
         PDF["Textbook PDFs"] --> Parse["Extract and chunk pages"]
         Parse --> Embed["Generate dense and sparse embeddings"]
