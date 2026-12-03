@@ -1,4 +1,6 @@
 import os
+import threading
+from contextlib import nullcontext
 
 # ==============================================================================
 # Create or Recreate Qdrant Client
@@ -9,6 +11,7 @@ from typing import Any
 
 from llama_index.core.schema import TextNode
 from qdrant_client import QdrantClient, models
+from qdrant_client.qdrant_remote import QdrantRemote
 
 from .core.config import DEFAULT_COLLECTION_NAME, QDRANT_STORAGE_PATH
 from .embedding import (
@@ -17,6 +20,12 @@ from .embedding import (
     prepare_qdrant_points,
 )
 
+_client_lock = threading.Lock()
+_local_operation_lock = threading.RLock()
+
+
+def vector_operation(client: QdrantClient):
+    return nullcontext() if isinstance(client, QdrantClient) and isinstance(client._client, QdrantRemote) else _local_operation_lock
 _client_cache: dict[str, QdrantClient] = getattr(sys, "_qdrant_client_cache", None)
 if _client_cache is None:
     _client_cache = {}
@@ -35,6 +44,11 @@ def get_qdrant_client(
     2. QDRANT_URL from environment (e.g. Docker container or cloud)
     3. Local persistent storage path on disk (data/qdrant_db)
     """
+    with _client_lock:
+        return _get_qdrant_client(path, url, api_key)
+
+
+def _get_qdrant_client(path, url, api_key):
     env_url = os.getenv("QDRANT_URL")
     env_api_key = os.getenv("QDRANT_API_KEY")
 
@@ -58,9 +72,22 @@ def get_qdrant_client(
     if path:
         path = Path(path)
         path.mkdir(parents=True, exist_ok=True)
-    client = QdrantClient(path=str(path))
+    client = QdrantClient(path=str(path), force_disable_check_same_thread=True)
     _client_cache[cache_key] = client
     return client
+
+
+def close_qdrant_client(client: QdrantClient) -> None:
+    with _client_lock:
+        for key in [key for key, cached in _client_cache.items() if cached is client]:
+            del _client_cache[key]
+        client.close()
+
+
+CATALOG_INDEXES = {
+    name: models.PayloadSchemaType.KEYWORD
+    for name in ("index_revision", "textbook_id", "title", "document_name")
+}
 
 
 # ==============================================================================
@@ -101,33 +128,25 @@ def init_textbook_collection(
         )
         print(f"[QDRANT] Collection '{collection_name}' created.")
 
-        # Create payload field indexes for rapid filtered retrieval
-        filter_fields = [
-            ("grade", models.PayloadSchemaType.INTEGER),
-            ("subject", models.PayloadSchemaType.KEYWORD),
-            ("medium", models.PayloadSchemaType.KEYWORD),
-            ("edition", models.PayloadSchemaType.KEYWORD),
-            ("chapter_number", models.PayloadSchemaType.INTEGER),
-            ("book_page", models.PayloadSchemaType.INTEGER),
-            ("title", models.PayloadSchemaType.KEYWORD),
-            ("document_name", models.PayloadSchemaType.KEYWORD),
-        ]
-        import warnings
+    # Apply these even on existing collections when indexing the first managed revision.
+    fields = {
+        **CATALOG_INDEXES,
+        "grade": models.PayloadSchemaType.INTEGER,
+        "subject": models.PayloadSchemaType.KEYWORD,
+        "medium": models.PayloadSchemaType.KEYWORD,
+        "edition": models.PayloadSchemaType.KEYWORD,
+        "chapter_number": models.PayloadSchemaType.INTEGER,
+        "book_page": models.PayloadSchemaType.INTEGER,
 
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", UserWarning)
-            for field_name, field_type in filter_fields:
-                try:
-                    client.create_payload_index(
-                        collection_name=collection_name,
-                        field_name=field_name,
-                        field_schema=field_type,
-                    )
-                except Exception:
-                    pass
-        print(
-            f"[QDRANT] Payload indexes configured for: {[f[0] for f in filter_fields]}"
-        )
+    }
+    if isinstance(client, QdrantClient) and isinstance(client._client, QdrantRemote):
+        existing = client.get_collection(collection_name).payload_schema or {}
+        for field_name, field_type in fields.items():
+            if field_name not in existing:
+                client.create_payload_index(
+                    collection_name=collection_name, field_name=field_name,
+                    field_schema=field_type, wait=True,
+                )
 
 
 # ==============================================================================
@@ -161,7 +180,8 @@ def upsert_chunks(
     upsert_batch_size = 32
     for i in range(0, len(points), upsert_batch_size):
         batch = points[i : i + upsert_batch_size]
-        client.upsert(collection_name=collection_name, points=batch)
+        with vector_operation(client):
+            client.upsert(collection_name=collection_name, points=batch, wait=True)
         print(
             f"[QDRANT UPSERT] Indexed {min(i + upsert_batch_size, total_chunks)}/{total_chunks} points."
         )
@@ -177,54 +197,86 @@ def upsert_chunks(
 # ==============================================================================
 
 
+# Filenames used by the original English Grade 10 index before title metadata was added.
+LEGACY_PDF_NAMES = {
+    "Business and Accounting Studies Grade 10": "Business and Accounting Studies G-10 E.pdf",
+    "Catholicism Grade 10": "CATHOLICISM G-10 E.pdf",
+    "Prayer at Gethsemane": "CATHOLICISM G-10 E.pdf",
+    "Civic Grade 10": "CIVIC G-10 E.pdf",
+    "English Literary texts Grade 10": "English Literary texts G-10 E.pdf",
+    "Entrepreneurial Studies Grade 10": "Entrepreneurial Studies G-10 E.pdf",
+    "Health Science Grade 10": "HEALTH_SCIENCE G-10 E.pdf",
+    "Science Grade 10 Part 1": "SCIENCE G-10 P1 E.pdf",
+    "Science Grade 10 Part 2": "SCIENCE G-10 P2 E.pdf",
+}
+
+
+def catalog_filter(revisions, legacy_titles):
+    choices = []
+    if revisions:
+        choices.append(models.FieldCondition(key="index_revision", match=models.MatchAny(any=revisions)))
+    if legacy_titles:
+        names = sorted(set(legacy_titles) | {LEGACY_PDF_NAMES[t] for t in legacy_titles if t in LEGACY_PDF_NAMES})
+        choices.append(models.Filter(
+            must=[models.IsEmptyCondition(is_empty=models.PayloadField(key=key))
+                  for key in ("index_revision", "textbook_id")],
+            should=[
+                models.FieldCondition(key="title", match=models.MatchAny(any=legacy_titles)),
+                models.FieldCondition(key="document_name", match=models.MatchAny(any=names)),
+            ],
+        ))
+    return models.Filter(should=choices)
+
+
 def hybrid_search(
     query: str,
     client: QdrantClient | None = None,
     collection_name: str = DEFAULT_COLLECTION_NAME,
     top_k: int = 5,
     filter_conditions: dict[str, Any] | None = None,
+    active_revisions: list[str] | None = None,
+    legacy_titles: list[str] | None = None,
 ) -> list[models.ScoredPoint]:
     """
     Executes hybrid search combining Dense (semantic) + Sparse (BM25 keyword)
     using Reciprocal Rank Fusion (RRF).
     """
+    if active_revisions == [] and not legacy_titles:
+        return []
     if client is None:
         client = get_qdrant_client()
 
     dense_query = embed_query_dense(query)
     sparse_query = embed_query_sparse(query)
 
-    query_filter = None
-    if filter_conditions:
-        must_conditions = []
-        for key, val in filter_conditions.items():
-            must_conditions.append(
-                models.FieldCondition(
-                    key=key,
-                    match=models.MatchValue(value=val),
-                )
-            )
-        query_filter = models.Filter(must=must_conditions)
+    must = [
+        models.FieldCondition(key=key, match=models.MatchValue(value=value))
+        for key, value in (filter_conditions or {}).items()
+    ]
+    if active_revisions is not None or legacy_titles:
+        must.append(catalog_filter(active_revisions, legacy_titles))
+    query_filter = models.Filter(must=must) if must else None
 
-    results = client.query_points(
-        collection_name=collection_name,
-        prefetch=[
-            models.Prefetch(
-                query=sparse_query,
-                using="sparse",
-                limit=top_k * 2,
-                filter=query_filter,
-            ),
-            models.Prefetch(
-                query=dense_query,
-                using="dense",
-                limit=top_k * 2,
-                filter=query_filter,
-            ),
-        ],
-        query=models.FusionQuery(fusion=models.Fusion.RRF),
-        limit=top_k,
-    )
+    with vector_operation(client):
+        results = client.query_points(
+            collection_name=collection_name,
+            prefetch=[
+                models.Prefetch(
+                    query=sparse_query,
+                    using="sparse",
+                    limit=top_k * 2,
+                    filter=query_filter,
+                ),
+                models.Prefetch(
+                    query=dense_query,
+                    using="dense",
+                    limit=top_k * 2,
+                    filter=query_filter,
+                ),
+            ],
+            query=models.FusionQuery(fusion=models.Fusion.RRF),
+            limit=top_k,
+        )
     return results.points
 
 
@@ -233,29 +285,54 @@ def hybrid_search(
 # ==============================================================================
 
 
+def indexed_revision_count(textbook_id: str, revision: str) -> int:
+    client = get_qdrant_client()
+    filters = models.Filter(must=[
+        models.FieldCondition(key="textbook_id", match=models.MatchValue(value=textbook_id)),
+        models.FieldCondition(key="index_revision", match=models.MatchValue(value=revision)),
+    ])
+    with vector_operation(client):
+        return client.count(DEFAULT_COLLECTION_NAME, count_filter=filters, exact=True).count
+
+
 def delete_textbook_points(
-    title: str,
+    title: str | None = None,
     client: QdrantClient | None = None,
     collection_name: str = DEFAULT_COLLECTION_NAME,
+    *,
+    textbook_id: str | None = None,
+    revision: str | None = None,
 ) -> None:
-    """Deletes all indexed vector points associated with a textbook title from Qdrant."""
-    if client is None:
-        client = get_qdrant_client()
-    try:
-        if client.collection_exists(collection_name):
-            client.delete(
-                collection_name=collection_name,
-                points_selector=models.FilterSelector(
-                    filter=models.Filter(
-                        must=[
-                            models.FieldCondition(
-                                key="title",
-                                match=models.MatchValue(value=title),
-                            )
-                        ]
-                    )
-                ),
+    """Remove the selected book or revision, surfacing deletion failures to the caller."""
+    if title is None and textbook_id is None:
+        raise ValueError("A textbook ID or title is required.")
+    client = client if client is not None else get_qdrant_client()
+    if not client.collection_exists(collection_name):
+        return
+
+    if textbook_id is None:
+        filters = models.Filter(must=[
+            models.FieldCondition(key="title", match=models.MatchValue(value=title)),
+        ])
+    else:
+        book = models.FieldCondition(key="textbook_id", match=models.MatchValue(value=textbook_id))
+        if revision is not None:
+            filters = models.Filter(must=[
+                book, models.FieldCondition(key="index_revision", match=models.MatchValue(value=revision)),
+            ])
+        elif title is not None:
+            legacy = models.Filter(
+                must=[
+                    models.FieldCondition(key="title", match=models.MatchValue(value=title)),
+                    models.IsEmptyCondition(is_empty=models.PayloadField(key="textbook_id")),
+                ],
             )
-            print(f"[QDRANT DELETE] Removed points for textbook: '{title}'")
-    except Exception as e:
-        print(f"[WARNING] Failed to delete Qdrant points for '{title}': {e}")
+            filters = models.Filter(should=[book, legacy])
+        else:
+            filters = models.Filter(must=[book])
+    with vector_operation(client):
+        client.delete(
+            collection_name=collection_name,
+            points_selector=models.FilterSelector(filter=filters),
+            wait=True,
+        )

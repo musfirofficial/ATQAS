@@ -69,7 +69,7 @@ def condense_history(
 def update_summary(
     old_messages: list[dict],
     current_summary: str = "",
-) -> str:
+) -> str | None:
     if not old_messages:
         return current_summary
 
@@ -92,7 +92,7 @@ def update_summary(
             messages=[{"role": "user", "content": prompt}],
             temperature=0.0,
         )
-        return response.choices[0].message.content.strip()
+        return response.choices[0].message.content.strip()[:2400] or None
     except Exception as e:
-        print(f"Summary update failed ({e}), keeping current summary.")
-        return current_summary
+        print(f"Summary update failed ({e}); this history will be retried.")
+        return None

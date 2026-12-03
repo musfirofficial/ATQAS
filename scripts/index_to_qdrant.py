@@ -1,4 +1,5 @@
 import argparse
+import asyncio
 import json
 import os
 import sys
@@ -39,88 +40,83 @@ def resolve_dataset_path(path_str: str) -> Path:
     raise FileNotFoundError(f"Extracted dataset not found: '{path_str}'")
 
 
-def register_textbook_in_api(
-    metadata: dict,
-    api_url: str,
-    admin_key: str | None = None,
-) -> bool:
-    """
-    Sends an HTTP POST to /api/v1/textbooks/ to register textbook metadata in SQL.
-    Returns True if registered or already exists, False on failure.
-    """
-    endpoint = f"{api_url.rstrip('/')}/api/v1/textbooks/"
-    headers = {"Content-Type": "application/json"}
-    if admin_key:
-        headers["X-Admin-Key"] = admin_key
-
-    title = metadata.get("title")
-    if not title:
-        print("  -> [API SKIP] Missing textbook title; skipping API registration.")
-        return False
-
-    payload = {
-        "title": title,
+def book_payload(path: Path, chunks) -> dict:
+    with path.open(encoding="utf-8") as dataset_file:
+        data = json.load(dataset_file)
+    metadata = data.get("metadata", {}) if isinstance(data, dict) else {}
+    if not metadata.get("title"):
+        metadata = chunks[0].metadata
+    return {
+        "title": metadata["title"],
+        "source_document": path.stem,
         "grade": metadata.get("grade"),
         "subject": metadata.get("subject"),
-        "medium": metadata.get("medium", "english"),
-        "edition": str(metadata["edition"])
-        if metadata.get("edition") is not None
-        else None,
+        "medium": metadata.get("medium") or "english",
+        "edition": str(metadata["edition"]) if metadata.get("edition") is not None else None,
     }
 
+
+def index_book(client, args, path: Path, chunks, api: httpx.Client) -> int:
+    if args.no_register:
+        return upsert_chunks(chunks, client, args.collection, args.batch_size)
+
+    payload = book_payload(path, chunks)
+    if args.offline:
+        return asyncio.run(index_offline(client, args, chunks, payload))
+
+    reservation = api.post("textbooks/", json=payload)
+    reservation.raise_for_status()
+    book = reservation.json()
+    book_id, revision = book["textbook_id"], book["pending_revision"]
+    count = 0
     try:
-        with httpx.Client(timeout=15.0) as client:
-            resp = client.post(endpoint, json=payload, headers=headers)
-            if resp.status_code == 201:
-                book_id = resp.json().get("textbook_id")
-                print(f"  -> [API REGISTERED] Saved in SQL catalog (ID: {book_id})")
-                return True
-            elif resp.status_code == 400 and "already registered" in resp.text.lower():
-                print(
-                    f"  -> [API CATALOG] Textbook '{title}' is already registered in SQL."
-                )
-                return True
-            elif resp.status_code == 401:
-                print(
-                    "  -> [API WARNING] Registration unauthorized (HTTP 401). Check --admin-key or ADMIN_API_KEY."
-                )
-                return False
-            else:
-                print(
-                    f"  -> [API WARNING] Registration failed (HTTP {resp.status_code}): {resp.text[:150]}"
-                )
-                return False
-    except Exception as e:
-        print(f"  -> [API OFFLINE] Could not connect to API server at {endpoint}: {e}")
-        # Direct database fallback if API is not running
+        count = upload_revision(client, args, chunks, book_id, revision)
+        published = api.put(f"textbooks/{book_id}/revision", json={"revision": revision, "chunk_count": count})
+        published.raise_for_status()
+        return count
+    except Exception:
         try:
-            import asyncio
+            cleanup = api.delete(f"textbooks/{book_id}/revisions/{revision}")
+            if count and cleanup.status_code == 409 and cleanup.json().get("detail") == (
+                "The revision is already published."
+            ):
+                return count
+            cleanup.raise_for_status()
+        except Exception as cleanup_error:
+            print(f"  [WARNING] Could not clean up revision {revision}: {cleanup_error}", file=sys.stderr)
+        raise
 
-            from src.crud.textbook import create_textbook_record, get_textbook_by_title
-            from src.db.session import async_session, engine
-            from src.schema.textbook import TextBookCreate
 
-            async def _direct_register():
-                async with async_session() as session:
-                    existing = await get_textbook_by_title(session, title=title)
-                    if existing:
-                        print(
-                            f"  -> [SQL CATALOG] Textbook '{title}' is already registered in database."
-                        )
-                        await engine.dispose()
-                        return True
-                    tb_in = TextBookCreate(**payload)
-                    rec = await create_textbook_record(session, tb_in)
-                    print(
-                        f"  -> [SQL REGISTERED] Saved directly into database (ID: {rec.textbook_id})"
-                    )
-                await engine.dispose()
-                return True
+def upload_revision(client, args, chunks, book_id: str, revision: str) -> int:
+    for chunk in chunks:
+        chunk.metadata.update(textbook_id=book_id, index_revision=revision)
+    return upsert_chunks(chunks, client, args.collection, args.batch_size)
 
-            return asyncio.run(_direct_register())
-        except Exception as db_err:
-            print(f"  -> [SQL WARNING] Direct DB registration failed: {db_err}")
-            return False
+
+async def index_offline(client, args, chunks, payload: dict) -> int:
+    from src.api.v1.textbook import begin_indexing, discard_revision, publish_index
+    from src.db.session import async_session, engine, init_db
+    from src.schema.textbook import TextBookCreate, TextBookPublish
+
+    try:
+        await init_db()
+        async with async_session() as session:
+            book = await begin_indexing(TextBookCreate(**payload), session)
+            book_id, revision = book.textbook_id, book.pending_revision
+            try:
+                count = upload_revision(client, args, chunks, str(book_id), str(revision))
+                await publish_index(book_id, TextBookPublish(revision=revision, chunk_count=count), session)
+                return count
+            except Exception:
+                await session.rollback()
+                async with async_session() as cleanup_session:
+                    try:
+                        await discard_revision(book_id, revision, cleanup_session)
+                    except Exception as cleanup_error:
+                        print(f"  [WARNING] Could not clean up revision {revision}: {cleanup_error}", file=sys.stderr)
+                raise
+    finally:
+        await engine.dispose()
 
 
 def main():
@@ -157,7 +153,7 @@ def main():
     parser.add_argument(
         "--recreate",
         action="store_true",
-        help="Recreate/clear collection before indexing (WARNING: removes existing points in this collection).",
+        help="Clear an isolated experimental collection before reindexing.",
     )
     parser.add_argument(
         "--api-url",
@@ -174,10 +170,28 @@ def main():
     parser.add_argument(
         "--no-register",
         action="store_true",
-        help="Skip registering the textbook in the FastAPI SQL catalog after indexing.",
+        help="Build an experimental index without publishing to the API catalog.",
     )
 
+    parser.add_argument(
+        "--offline", action="store_true",
+        help="Publish using the configured SQL database directly (stop the API if using local Qdrant).",
+    )
     args = parser.parse_args()
+    if args.offline and args.no_register:
+        parser.error("--offline and --no-register cannot be combined")
+    if not args.no_register:
+        if args.collection != DEFAULT_COLLECTION_NAME:
+            parser.error("Publishing requires the API's default collection")
+        if args.recreate:
+            parser.error("--recreate is for isolated, non-default collections with --no-register")
+        if not args.offline and not os.getenv("QDRANT_URL"):
+            parser.error("Use --offline with the API stopped when using local Qdrant")
+        if not args.offline and (not args.admin_key or not args.admin_key.strip()):
+            parser.error("ADMIN_API_KEY or --admin-key is required to publish via the API")
+    if args.recreate and args.collection == DEFAULT_COLLECTION_NAME:
+        parser.error("Use a separate --collection when recreating an experimental index")
+
 
     # 1. Resolve which datasets to process
     target_files: list[Path] = []
@@ -212,65 +226,29 @@ def main():
     )
 
     total_chunks_indexed = 0
-    total_registered = 0
-    t_start_all = time.time()
-
-    for idx, json_file in enumerate(target_files, 1):
-        print(f"\n[{idx}/{len(target_files)}] Processing: {json_file.name}")
-        t0 = time.time()
-
-        # Chunk the dataset
-        chunks = create_chunks_from_dataset(str(json_file))
-        if not chunks:
-            print(f"  [SKIP] No chunks produced for {json_file.name}")
-            continue
-
-        # Embed and upsert into Qdrant
-        count = upsert_chunks(
-            chunks=chunks,
-            client=client,
-            collection_name=args.collection,
-            batch_size=args.batch_size,
-        )
-        total_chunks_indexed += count
-        print(f"  -> Indexed {count} chunks in {time.time() - t0:.1f}s")
-
-        # 3. Automatically register in SQL database via API
-        if not args.no_register:
-            # Extract book metadata from JSON root or from chunk metadata
-            book_meta = {}
+    failures = 0
+    start = time.monotonic()
+    headers = {"X-Admin-Key": args.admin_key} if args.admin_key else {}
+    with httpx.Client(base_url=f"{args.api_url.rstrip('/')}/api/v1/", headers=headers, timeout=90) as api:
+        for idx, json_file in enumerate(target_files, 1):
+            print(f"[{idx}/{len(target_files)}] Processing {json_file.name}")
             try:
-                with open(json_file, "r", encoding="utf-8") as f:
-                    d = json.load(f)
-                    if isinstance(d, dict) and d.get("metadata"):
-                        book_meta = dict(d["metadata"])
-            except Exception:
-                pass
+                chunks = create_chunks_from_dataset(json_file)
+                if not chunks:
+                    raise ValueError("No chunks produced")
+                count = index_book(client, args, json_file, chunks, api)
+                total_chunks_indexed += count
+                print(f"  Indexed {count} chunks" + ("" if args.no_register else " and published the book"))
+            except httpx.HTTPStatusError as exc:
+                failures += 1
+                print(f"  [ERROR] HTTP {exc.response.status_code}: {exc.response.text[:300]}", file=sys.stderr)
+            except Exception as exc:
+                failures += 1
+                print(f"  [ERROR] {exc}", file=sys.stderr)
 
-            if not book_meta.get("title") and chunks:
-                book_meta = chunks[0].metadata
-
-            registered = register_textbook_in_api(
-                metadata=book_meta,
-                api_url=args.api_url,
-                admin_key=args.admin_key,
-            )
-            if registered:
-                total_registered += 1
-
-    col_info = client.get_collection(args.collection)
-    total_in_col = col_info.points_count
-
-    print("\n" + "=" * 70)
-    print("✅ INDEXING COMPLETE")
-    print(f"   • Datasets Processed  : {len(target_files)}")
-    print(f"   • New Chunks Indexed  : {total_chunks_indexed}")
-    print(f"   • Total Points in DB  : {total_in_col}")
-    if not args.no_register:
-        print(f"   • Textbooks Registered: {total_registered}/{len(target_files)}")
-    print(f"   • Elapsed Time        : {time.time() - t_start_all:.1f}s")
-    print("=" * 70 + "\n")
+    print(f"Indexed {total_chunks_indexed} chunks in {time.monotonic() - start:.1f}s. Failed books: {failures}.")
+    return int(failures > 0)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

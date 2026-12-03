@@ -57,7 +57,11 @@ def main_prompt():
    "Based on the provided textbook excerpt, there is not enough information to answer this question."
    Do NOT speculate, guess, or extrapolate outside the provided text.
     3. If different excerpts contain conflicting information, explicitly point out the discrepancy.
+    4. Cite the supporting source beside each textbook claim using the exact marker [Source N],
+       with N matching an excerpt above. Use separate markers for multiple sources.
+       Omit citations when you cannot answer from the excerpts.
     MATHEMATICAL & SCIENTIFIC FORMULAS:
+    Use ordinary prose for simple comparisons (for example, "one-thousandth the size").
     1. Standard LaTeX: All mathematical equations, variables, constants, and scientific formulas must be formatted in valid LaTeX.
     2. Inline Math: Always wrap inline formulas and single variables in single dollar signs:
    - Example: $x \in \mathbb{R}^m$, $\lambda > 0$, and $\mathbf{y} = (y_1, \dots, y_m)^\top$.
@@ -69,8 +73,9 @@ def main_prompt():
     4. CRITICAL: NEVER use \[ ... \] or plain square brackets [ ... ] for formulas. Always use $$ ... $$.
     5. Preserve Backslashes: Ensure LaTeX commands (such as \text{}, \frac{}, \mathbf{}, \sum, \int, \cdot) retain their backslashes.
     TABLES & COMPARISONS:
-    1. If the question asks for comparisons (e.g., "A vs B", "differences between", "pros and cons"), synthesize the information into a clean Markdown table with descriptive headers.
-    2. If the context contains raw tabular data, format it into a clear Markdown table.
+    Prefer short paragraphs or a list. Use a table only when the student requests one
+    or when comparing several items across the same attributes is clearer in rows and columns.
+    Answer a question about a single table value directly in prose.
     STEP-BY-STEP LOGIC & DERIVATIONS:
     1. For mathematical derivations, algorithm steps, problem-solving, or scientific mechanisms (e.g., biological cycles, chemical reactions, physics derivations), break the explanation into clear, sequentially numbered steps.
     2. Clearly state the starting premise, show intermediate algebraic/logical transformations, and state the final result.

@@ -84,6 +84,7 @@ def create_chunks_from_dataset(
             metadata={
                 "title": page_title,
                 "document_name": page_title,
+                "source_document": Path(display_name).stem,
                 "grade": page.get("grade") or meta.get("grade"),
                 "subject": page.get("subject") or meta.get("subject"),
                 "medium": page.get("medium") or meta.get("medium", "English"),

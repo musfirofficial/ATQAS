@@ -1,3 +1,4 @@
+import threading
 import uuid
 
 from fastembed import SparseTextEmbedding, TextEmbedding
@@ -12,6 +13,7 @@ from .core.config import DENSE_MODEL_NAME, SPARSE_MODEL_NAME, model_cache_path
 
 _dense_embedder: TextEmbedding | None = None
 _sparse_embedder: SparseTextEmbedding | None = None
+_model_lock = threading.Lock()
 
 
 # Lazy Loading
@@ -20,24 +22,26 @@ _sparse_embedder: SparseTextEmbedding | None = None
 def get_dense_embedder() -> TextEmbedding:
     """Returns the cached dense embedding model (BAAI/bge-small-en-v1.5)."""
     global _dense_embedder
-    if _dense_embedder is None:
-        _dense_embedder = TextEmbedding(
-            model_name=DENSE_MODEL_NAME,
-            cache_dir=str(model_cache_path),
-            threads=4,
-        )
+    with _model_lock:
+        if _dense_embedder is None:
+            _dense_embedder = TextEmbedding(
+                model_name=DENSE_MODEL_NAME,
+                cache_dir=str(model_cache_path),
+                threads=4,
+            )
     return _dense_embedder
 
 
 def get_sparse_embedder() -> SparseTextEmbedding:
     """Returns the cached sparse BM25 embedding model (Qdrant/bm25)."""
     global _sparse_embedder
-    if _sparse_embedder is None:
-        _sparse_embedder = SparseTextEmbedding(
-            model_name=SPARSE_MODEL_NAME,
-            cache_dir=str(model_cache_path),
-            threads=4,
-        )
+    with _model_lock:
+        if _sparse_embedder is None:
+            _sparse_embedder = SparseTextEmbedding(
+                model_name=SPARSE_MODEL_NAME,
+                cache_dir=str(model_cache_path),
+                threads=4,
+            )
     return _sparse_embedder
 
 
@@ -112,7 +116,9 @@ def prepare_qdrant_points(
     points: list[models.PointStruct] = []
     for chunk, dense_vec, sparse_vec in zip(chunks, dense_vectors, sparse_vectors):
         # Qdrant requires UUID string or int ID. We derive a deterministic UUID5 from chunk.id_
-        point_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, chunk.id_))
+        revision = chunk.metadata.get("index_revision")
+        identity = f"{revision}:{chunk.id_}" if revision else chunk.id_
+        point_id = str(uuid.uuid5(uuid.NAMESPACE_DNS, identity))
 
         payload = {
             "text": chunk.text,

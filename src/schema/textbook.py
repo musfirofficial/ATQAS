@@ -15,7 +15,7 @@ class TextBookBase(BaseModel):
 
 
 class TextBookCreate(TextBookBase):
-    pass
+    source_document: str | None = Field(default=None, min_length=1, max_length=255)
 
 
 class TextBookResponse(TextBookBase):
@@ -23,3 +23,12 @@ class TextBookResponse(TextBookBase):
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class TextBookIndexResponse(TextBookResponse):
+    pending_revision: UUID
+
+
+class TextBookPublish(BaseModel):
+    revision: UUID
+    chunk_count: int = Field(gt=0)

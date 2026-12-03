@@ -1,5 +1,7 @@
 import argparse
+import asyncio
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -10,10 +12,10 @@ ROOT_PATH = Path(__file__).resolve().parents[1]
 if str(ROOT_PATH) not in sys.path:
     sys.path.insert(0, str(ROOT_PATH))
 
-from qdrant_client import models
+from rag.vector_store import catalog_filter
 
-from src.rag.core.config import DEFAULT_COLLECTION_NAME, ROOT_DIR
-from src.rag.vector_store import (
+from rag.core.config import DEFAULT_COLLECTION_NAME, ROOT_DIR
+from rag.vector_store import (
     get_qdrant_client,
     hybrid_search,
 )
@@ -42,21 +44,62 @@ def normalize_page_list(pages: Any) -> list[int]:
         return []
 
 
-def run_evaluation(collection_name: str = DEFAULT_COLLECTION_NAME, top_k: int = 5):
+def benchmark_document_lookup(all_cases: list[dict]) -> dict[str, str]:
+    """Resolve old title-based payloads as well as stable source filenames."""
+    aliases = {}
+    for stem in sorted({Path(case.get("document_name", "")).stem for case in all_cases}):
+        aliases[stem] = stem
+        dataset_path = ROOT_DIR / "data" / "extracted" / f"{stem}.json"
+        if not dataset_path.exists():
+            continue
+        with dataset_path.open(encoding="utf-8") as dataset_file:
+            dataset = json.load(dataset_file)
+        metadata = dataset.get("metadata", {}) if isinstance(dataset, dict) else (dataset[0] if dataset else {})
+        title = metadata.get("title") or metadata.get("document_name")
+        if title:
+            aliases[str(title)] = stem
+            aliases[re.sub(r"[^\w\-]", "_", str(title))] = stem
+    return aliases
+
+
+def textbook_key(payload: dict, aliases: dict[str, str]) -> str:
+    source = payload.get("source_document")
+    if source:
+        return source
+    chunk_id = payload.get("chunk_id") or ""
+    stem = chunk_id.rsplit("_p", 1)[0] if "_p" in chunk_id else ""
+    name = payload.get("document_name") or payload.get("title") or ""
+    return aliases.get(stem) or aliases.get(name) or stem or Path(name).stem
+
+
+async def published_scope() -> tuple[list[str], list[str]]:
+    from src.crud.textbook import get_search_books
+    from src.db.session import async_session, engine
+
+    try:
+        async with async_session() as session:
+            books = await get_search_books(session, grade=None, subject=None, title=None)
+            return ([str(book.active_revision) for book in books if book.active_revision],
+                    [book.title for book in books if book.legacy_catalog and not book.active_revision])
+    finally:
+        await engine.dispose()
+
+
+def run_evaluation(collection_name: str = DEFAULT_COLLECTION_NAME, top_k: int = 5, *, published_only: bool = False):
     print("\n" + "=" * 75)
-    print("      TEXTBOOKMIND RETRIEVAL BENCHMARK EVALUATOR (HIT RATE & MRR)")
+    print("      ATQAS RETRIEVAL BENCHMARK EVALUATOR (HIT RATE & MRR)")
     print("=" * 75)
 
     if not BENCHMARK_FILE.exists():
         print(f"[ERROR] Benchmark file not found at: {BENCHMARK_FILE}")
-        return
+        return False
 
     with open(BENCHMARK_FILE, "r", encoding="utf-8") as f:
         all_cases: list[dict] = json.load(f)
 
     if not all_cases:
         print(f"[ERROR] Benchmark file '{BENCHMARK_FILE.name}' is empty.")
-        return
+        return False
 
     # 1. Connect to persistent Qdrant
     client = get_qdrant_client()
@@ -66,52 +109,53 @@ def run_evaluation(collection_name: str = DEFAULT_COLLECTION_NAME, top_k: int = 
         print("Please embed and store your textbooks first by running:")
         print("   python scripts/index_to_qdrant.py --all")
         print("   (or: python scripts/index_to_qdrant.py --dataset <filename>)\n")
-        return
+        return False
 
     col_info = client.get_collection(collection_name)
     if col_info.points_count == 0:
         print(f"\n[ERROR] Collection '{collection_name}' has 0 points.")
         print("Please index textbooks using 'python scripts/index_to_qdrant.py --all'\n")
-        return
+        return False
 
     print(f"Connected to Qdrant Collection: '{collection_name}' ({col_info.points_count} points in DB)")
 
-    # 2. Check which documents exist in Qdrant via chunk_id stems
-    all_docs = sorted(list(set(c.get("document_name", "").strip() for c in all_cases if c.get("document_name"))))
-    
-    # Fast discovery of active document stems from Qdrant chunk_ids
-    sample_points, _ = client.scroll(
-        collection_name=collection_name,
-        limit=10000,
-        with_payload=["chunk_id", "document_name"],
-        with_vectors=False,
-    )
-    indexed_docs = set(
-        p.payload["chunk_id"].rsplit("_p", 1)[0]
-        for p in sample_points
-        if "_p" in p.payload.get("chunk_id", "")
-    )
-    missing_docs = set(d for d in all_docs if d not in indexed_docs)
+    aliases = benchmark_document_lookup(all_cases)
+    all_docs = {Path(case.get("document_name", "")).stem for case in all_cases}
+    active_revisions, legacy_titles = asyncio.run(published_scope()) if published_only else (None, None)
+    if active_revisions == [] and not legacy_titles:
+        print("[ERROR] No published textbook revisions are available.")
+        return False
+    filters = None
+    if active_revisions is not None:
+        filters = catalog_filter(active_revisions, legacy_titles)
 
-    print(f"\n[DB STATUS] Active Documents in Qdrant ({len(indexed_docs)}):")
-    for d in sorted(indexed_docs):
-        print(f"  ✅ {d}")
+    indexed_docs = set()
+    offset = None
+    while True:
+        points, offset = client.scroll(
+            collection_name=collection_name,
+            scroll_filter=filters,
+            offset=offset,
+            limit=512,
+            with_payload=["chunk_id", "document_name", "source_document", "title"],
+            with_vectors=False,
+        )
+        indexed_docs.update(textbook_key(point.payload or {}, aliases) for point in points)
+        if offset is None:
+            break
 
-    if missing_docs:
-        print(f"\n[NOTICE] {len(missing_docs)} Documents NOT yet indexed in Qdrant (Skipping their queries):")
-        for d in sorted(missing_docs):
-            print(f"  ⏳ {d}  (To index: python scripts/index_to_qdrant.py --dataset {d}.json)")
+    covered_docs = indexed_docs & all_docs
+    for stem in sorted(all_docs - covered_docs):
+        print(f"[MISSING BOOK] {stem}.json")
 
-    # 3. Filter test queries to only active documents
     active_cases = [
-        c for c in all_cases
-        if Path(c.get("document_name", "")).stem in indexed_docs
+        case for case in all_cases
+        if Path(case.get("document_name", "")).stem in covered_docs
     ]
-
     if not active_cases:
         print("\n[ERROR] None of the documents in benchmark_queries.json are indexed in Qdrant.")
         print("Please run: python scripts/index_to_qdrant.py --all\n")
-        return
+        return False
 
     total_active = len(active_cases)
     total_in_file = len(all_cases)
@@ -142,6 +186,8 @@ def run_evaluation(collection_name: str = DEFAULT_COLLECTION_NAME, top_k: int = 
             collection_name=collection_name,
             top_k=top_k,
             filter_conditions=query_filter,
+            active_revisions=active_revisions,
+            legacy_titles=legacy_titles,
         )
         latency = (time.time() - t0) * 1000.0
         latencies.append(latency)
@@ -149,8 +195,7 @@ def run_evaluation(collection_name: str = DEFAULT_COLLECTION_NAME, top_k: int = 
         hit_rank = None
         for rank, point in enumerate(results, 1):
             p_payload = point.payload
-            p_chunk_id = p_payload.get("chunk_id", "")
-            p_doc = p_chunk_id.rsplit("_p", 1)[0] if "_p" in p_chunk_id else Path(p_payload.get("document_name", "")).stem
+            p_doc = textbook_key(p_payload, aliases)
             p_ch = p_payload.get("chapter_number")
             p_page = p_payload.get("book_page")
             p_text = p_payload.get("text", "").lower()
@@ -172,7 +217,7 @@ def run_evaluation(collection_name: str = DEFAULT_COLLECTION_NAME, top_k: int = 
         if hit_rank is not None and hit_rank <= 5:
             hits_at_5 += 1
 
-        reciprocal_rank = 1.0 / hit_rank if hit_rank is not None else 0.0
+        reciprocal_rank = 1.0 / hit_rank if hit_rank is not None and hit_rank <= 5 else 0.0
         rr_scores.append(reciprocal_rank)
 
         # Status badge
@@ -208,7 +253,7 @@ def run_evaluation(collection_name: str = DEFAULT_COLLECTION_NAME, top_k: int = 
     print("                    FINAL BENCHMARK EVALUATION REPORT")
     print("=" * 75)
     print(f" Active Queries Tested   : {total_active} / {total_in_file}")
-    print(f" Documents Evaluated     : {len(indexed_docs)} (of {len(all_docs)} total)")
+    print(f" Documents Evaluated     : {len(covered_docs)} (of {len(all_docs)} total)")
     print(f" Average Latency         : {avg_latency:.2f} ms")
     print("-" * 75)
     print(f" 🎯 Hit Rate @ 1         : {hit_rate_1:.2f}%  ({hits_at_1}/{total_active})")
@@ -240,12 +285,18 @@ def run_evaluation(collection_name: str = DEFAULT_COLLECTION_NAME, top_k: int = 
         json.dump(summary_data, f, indent=2)
 
     print(f"[REPORT] Saved summary metrics to: {RESULTS_FILE}\n")
+    return True
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Evaluate Hybrid Search Retrieval with Hit Rate and MRR.")
     parser.add_argument("--collection", "-c", type=str, default=DEFAULT_COLLECTION_NAME, help="Qdrant collection name.")
     parser.add_argument("--top-k", "-k", type=int, default=5, help="Top-K retrieval limit (default: 5).")
+    parser.add_argument("--published-only", action="store_true", help="Evaluate only revisions published to the API catalog.")
     args = parser.parse_args()
+    if args.top_k < 5:
+        parser.error("--top-k must be at least 5 to report Hit Rate @ 5 and MRR @ 5")
+    if args.published_only and args.collection != DEFAULT_COLLECTION_NAME:
+        parser.error("--published-only requires the API's default collection")
 
-    run_evaluation(collection_name=args.collection, top_k=args.top_k)
+    raise SystemExit(0 if run_evaluation(args.collection, args.top_k, published_only=args.published_only) else 1)
