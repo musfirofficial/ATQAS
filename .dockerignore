@@ -4,5 +4,6 @@ data/
 .model_cache
 __pycache__
 *.pyc
-.env
+.env*
 .pytest_cache
+frontend/

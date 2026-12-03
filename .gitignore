@@ -1,5 +1,6 @@
 # Environment & Secrets (NEVER COMMIT)
-.env
+.env*
+!.env.example
 
 # Virtual Environment & Python Caches
 .venv/
@@ -8,11 +9,12 @@ __pycache__/
 .model_cache/
 
 # Large Binary Files (Too large for Git)
-data/*.pdf
-data/*.json
+data/**/*.pdf
+data/**/*.json
 
 # Databases & Vector Indexes (Disposable / Local)
-data/*.db
+data/**/*.db
+*.db.bak
 data/chroma_db/
 **/chroma_db/
 data/cache/
@@ -20,5 +22,8 @@ data/extracted
 data/qdrant_db
 
 
-README.md
 todo.md
+.agents
+node_modules/
+dist/
+.vercel/
