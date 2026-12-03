@@ -1,0 +1,9 @@
+{
+  "name": "atqas-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "vite build", "preview": "vite preview" },
+  "dependencies": { "katex": "0.16.22", "lucide-react": "0.475.0", "marked": "16.4.0", "react": "19.2.3", "react-dom": "19.2.3" },
+  "devDependencies": { "vite": "8.3.8" }
+}
