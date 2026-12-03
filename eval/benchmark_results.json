@@ -1,0 +1,21 @@
+{
+  "timestamp": "2026-12-03 15:03:20",
+  "active_queries": 136,
+  "total_benchmark_queries": 136,
+  "indexed_documents": [
+    "Business_and_Accounting_Studies_G-10_E",
+    "CATHOLICISM_G-10_E",
+    "CIVIC_G-10_E",
+    "English_Literary_texts_G-10_E",
+    "Entrepreneurial_Studies_G-10_E",
+    "HEALTH_SCIENCE_G-10_E",
+    "SCIENCE_G-10_P1_E",
+    "SCIENCE_G-10_P2_E"
+  ],
+  "hit_rate_at_1": 66.18,
+  "hit_rate_at_3": 91.18,
+  "hit_rate_at_5": 94.85,
+  "mrr_at_5": 0.7846,
+  "avg_latency_ms": 228.22,
+  "failures_count": 7
+}

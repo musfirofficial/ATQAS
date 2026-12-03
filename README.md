@@ -2,7 +2,7 @@
 
 **Automated Textbook Question Answering System**
 
-ATQAS helps Sri Lankan students below Grade 11 ask questions about their school textbooks. It searches English-medium textbook passages and generates answers with references to the books and pages it used. In a 400-question local benchmark, ATQAS retrieved a matching passage in its top five results for 90.50% of questions.
+ATQAS helps Sri Lankan students below Grade 11 ask questions about their school textbooks. It searches English-medium textbook passages and generates answers with references to the books and pages it used.
 
 **Textbook copyright** remains with the rights holders credited in each edition. Sri Lanka’s [Educational Publications Department](https://www.edupub.gov.lk/BooksDownload.php) publishes the school textbooks.
 
@@ -55,10 +55,11 @@ Replace `textbook.json` with the dataset filename reported by the parser. For on
 ## Future improvements
 
 - Strengthen authentication and expand role-based access.
-- Add textbooks across more subjects and grades.
-- Evaluate answer accuracy and citation quality alongside retrieval.
+- Add textbooks across more subjects, medium and grades.
 
 ## Retrieval benchmark
+
+The benchmark contains 136 questions across eight textbooks. Each question has a reference textbook, chapter, page, and keyword for scoring retrieval.
 
 To evaluate the published textbook catalog, run:
 
@@ -66,4 +67,6 @@ To evaluate the published textbook catalog, run:
 uv run python eval/evaluate_retrieval.py --published-only
 ```
 
-![alt text](assets/image.png)
+Local Qdrant benchmark results for the curated question set.
+
+|![alt text](assets/image.png)

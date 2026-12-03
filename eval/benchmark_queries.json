@@ -1,0 +1,1368 @@
+[
+  {
+    "document_name": "Business_and_Accounting_Studies_G-10_E",
+    "query": "What are business objectives?",
+    "expected_keyword": "business",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      3
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Business_and_Accounting_Studies_G-10_E",
+    "query": "What are consumer needs and wants?",
+    "expected_keyword": "consumer",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      4
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Business_and_Accounting_Studies_G-10_E",
+    "query": "How is the business environment classified?",
+    "expected_keyword": "classification",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      14
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Business_and_Accounting_Studies_G-10_E",
+    "query": "What are private sector business organizations?",
+    "expected_keyword": "private",
+    "expected_chapter": 3,
+    "expected_book_page": [
+      25
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Business_and_Accounting_Studies_G-10_E",
+    "query": "What are public sector business organizations?",
+    "expected_keyword": "public",
+    "expected_chapter": 3,
+    "expected_book_page": [
+      25
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Business_and_Accounting_Studies_G-10_E",
+    "query": "What are the objectives of accounting?",
+    "expected_keyword": "objectives",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      48
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Business_and_Accounting_Studies_G-10_E",
+    "query": "What are 4.3 business transactions?",
+    "expected_keyword": "business",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      49
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Business_and_Accounting_Studies_G-10_E",
+    "query": "What are assets?",
+    "expected_keyword": "assets",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      50
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Business_and_Accounting_Studies_G-10_E",
+    "query": "How do business transactions affect the accounting equation?",
+    "expected_keyword": "business",
+    "expected_chapter": 5,
+    "expected_book_page": [
+      59
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Business_and_Accounting_Studies_G-10_E",
+    "query": "What is the double-entry system?",
+    "expected_keyword": "double",
+    "expected_chapter": 6,
+    "expected_book_page": [
+      70
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Business_and_Accounting_Studies_G-10_E",
+    "query": "What are asset accounts?",
+    "expected_keyword": "asset",
+    "expected_chapter": 6,
+    "expected_book_page": [
+      71
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Business_and_Accounting_Studies_G-10_E",
+    "query": "Why are prime entry books needed?",
+    "expected_keyword": "necessity",
+    "expected_chapter": 7,
+    "expected_book_page": [
+      79
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Business_and_Accounting_Studies_G-10_E",
+    "query": "What are uses of source documents?",
+    "expected_keyword": "uses",
+    "expected_chapter": 7,
+    "expected_book_page": [
+      80
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Business_and_Accounting_Studies_G-10_E",
+    "query": "What are common sources of cash receipts for a business?",
+    "expected_keyword": "examples",
+    "expected_chapter": 8,
+    "expected_book_page": [
+      84
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Business_and_Accounting_Studies_G-10_E",
+    "query": "What is a purchases journal used for?",
+    "expected_keyword": "purchases",
+    "expected_chapter": 10,
+    "expected_book_page": [
+      134
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Business_and_Accounting_Studies_G-10_E",
+    "query": "What is a sales journal used for?",
+    "expected_keyword": "sales",
+    "expected_chapter": 10,
+    "expected_book_page": [
+      138
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CATHOLICISM_G-10_E",
+    "query": "How are the books of the Old Testament classified?",
+    "expected_keyword": "classification",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      1
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CATHOLICISM_G-10_E",
+    "query": "How is the Book of Acts structured?",
+    "expected_keyword": "structure",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      5
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CATHOLICISM_G-10_E",
+    "query": "What are purposes of the pauline epistles?",
+    "expected_keyword": "purposes",
+    "expected_chapter": 3,
+    "expected_book_page": [
+      7
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CATHOLICISM_G-10_E",
+    "query": "What is wisdom literature?",
+    "expected_keyword": "wisdom",
+    "expected_chapter": 5,
+    "expected_book_page": [
+      16
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CATHOLICISM_G-10_E",
+    "query": "What is family or tribal wisdom?",
+    "expected_keyword": "family",
+    "expected_chapter": 5,
+    "expected_book_page": [
+      17
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CATHOLICISM_G-10_E",
+    "query": "What is court wisdom?",
+    "expected_keyword": "court",
+    "expected_chapter": 5,
+    "expected_book_page": [
+      17
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CATHOLICISM_G-10_E",
+    "query": "What characterized the early Christian community described in the Acts of the Apostles?",
+    "expected_keyword": "characteristics",
+    "expected_chapter": 7,
+    "expected_book_page": [
+      24
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CATHOLICISM_G-10_E",
+    "query": "What happened to St. Paul during his final years?",
+    "expected_keyword": "last",
+    "expected_chapter": 8,
+    "expected_book_page": [
+      29
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CATHOLICISM_G-10_E",
+    "query": "What are the characteristics of the Holy Eucharist?",
+    "expected_keyword": "characteristics",
+    "expected_chapter": 12,
+    "expected_book_page": [
+      44
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CATHOLICISM_G-10_E",
+    "query": "What does the first commandment require?",
+    "expected_keyword": "first",
+    "expected_chapter": 16,
+    "expected_book_page": [
+      64
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CATHOLICISM_G-10_E",
+    "query": "What is faith?",
+    "expected_keyword": "faith",
+    "expected_chapter": 16,
+    "expected_book_page": [
+      65
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CATHOLICISM_G-10_E",
+    "query": "What is fifth commandment?",
+    "expected_keyword": "fifth",
+    "expected_chapter": 18,
+    "expected_book_page": [
+      82
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CATHOLICISM_G-10_E",
+    "query": "Which actions does the textbook list as sins against the fifth commandment?",
+    "expected_keyword": "sins",
+    "expected_chapter": 18,
+    "expected_book_page": [
+      84
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CATHOLICISM_G-10_E",
+    "query": "Which actions does the textbook list as sins against the eighth commandment?",
+    "expected_keyword": "sins",
+    "expected_chapter": 21,
+    "expected_book_page": [
+      103
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CIVIC_G-10_E",
+    "query": "What is democratic governance?",
+    "expected_keyword": "democratic",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      1
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CIVIC_G-10_E",
+    "query": "What responsibilities do citizens have in a democracy?",
+    "expected_keyword": "responsibilities",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      1
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CIVIC_G-10_E",
+    "query": "What forms of democratic governance does the textbook identify?",
+    "expected_keyword": "types",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      3
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CIVIC_G-10_E",
+    "query": "What is direct democracy?",
+    "expected_keyword": "direct",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      3
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CIVIC_G-10_E",
+    "query": "What is indirect democracy?",
+    "expected_keyword": "indirect",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      4
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CIVIC_G-10_E",
+    "query": "What is importance of democracy as a system of governance?",
+    "expected_keyword": "importance",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      4
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CIVIC_G-10_E",
+    "query": "What does decentralization of power mean?",
+    "expected_keyword": "decentralization",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      31
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CIVIC_G-10_E",
+    "query": "What are reasons for the devolution of power in modern states?",
+    "expected_keyword": "reasons",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      33
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CIVIC_G-10_E",
+    "query": "What are federal states?",
+    "expected_keyword": "federal",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      33
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CIVIC_G-10_E",
+    "query": "What are the characteristics of a federal state?",
+    "expected_keyword": "characteristics",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      34
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CIVIC_G-10_E",
+    "query": "What is the multicultural society?",
+    "expected_keyword": "multicultural",
+    "expected_chapter": 3,
+    "expected_book_page": [
+      53
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CIVIC_G-10_E",
+    "query": "What are the basic economic problems a society must address?",
+    "expected_keyword": "basic",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      64
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CIVIC_G-10_E",
+    "query": "What is a capital-intensive method of production?",
+    "expected_keyword": "capital",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      66
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CIVIC_G-10_E",
+    "query": "What is a labour-intensive method of production?",
+    "expected_keyword": "labour",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      66
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CIVIC_G-10_E",
+    "query": "What are the production factors and payments for them?",
+    "expected_keyword": "production",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      67
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "CIVIC_G-10_E",
+    "query": "What are basic reasons for conflicts?",
+    "expected_keyword": "basic",
+    "expected_chapter": 5,
+    "expected_book_page": [
+      90
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "English_Literary_texts_G-10_E",
+    "query": "What is poetry?",
+    "expected_keyword": "poetry",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      88
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "English_Literary_texts_G-10_E",
+    "query": "What is prose?",
+    "expected_keyword": "prose",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      88
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Entrepreneurial_Studies_G-10_E",
+    "query": "How did Sunimal start his business in the textbook's example?",
+    "expected_keyword": "story",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      2
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Entrepreneurial_Studies_G-10_E",
+    "query": "What are the characteristics of entrepreneurship?",
+    "expected_keyword": "characteristics",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      7
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Entrepreneurial_Studies_G-10_E",
+    "query": "What are the factors that obstruct creativity?",
+    "expected_keyword": "factors",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      10
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Entrepreneurial_Studies_G-10_E",
+    "query": "What are 2.2 needs and wants?",
+    "expected_keyword": "needs",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      27
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Entrepreneurial_Studies_G-10_E",
+    "query": "What is 2.3 characteristics of business?",
+    "expected_keyword": "characteristics",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      30
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Entrepreneurial_Studies_G-10_E",
+    "query": "How does entrepreneurship benefit the entrepreneur?",
+    "expected_keyword": "benefits",
+    "expected_chapter": 3,
+    "expected_book_page": [
+      38
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Entrepreneurial_Studies_G-10_E",
+    "query": "How are small-scale businesses connected to entrepreneurship?",
+    "expected_keyword": "relationship",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      47
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Entrepreneurial_Studies_G-10_E",
+    "query": "What is 4.3 importance of small scale businesses for economic development?",
+    "expected_keyword": "importance",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      48
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Entrepreneurial_Studies_G-10_E",
+    "query": "What are 4.4 strengths of small scale businesses?",
+    "expected_keyword": "strengths",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      49
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Entrepreneurial_Studies_G-10_E",
+    "query": "What are 4.5 limitations of small scale businesses?",
+    "expected_keyword": "limitations",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      49
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Entrepreneurial_Studies_G-10_E",
+    "query": "Why should entrepreneurs study the business environment?",
+    "expected_keyword": "importance",
+    "expected_chapter": 5,
+    "expected_book_page": [
+      60
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Entrepreneurial_Studies_G-10_E",
+    "query": "What is 5.3 internal environment and its influence?",
+    "expected_keyword": "internal",
+    "expected_chapter": 5,
+    "expected_book_page": [
+      63
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "Entrepreneurial_Studies_G-10_E",
+    "query": "What decisions should entrepreneurs make before starting a business?",
+    "expected_keyword": "important",
+    "expected_chapter": 6,
+    "expected_book_page": [
+      78
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What does total health mean?",
+    "expected_keyword": "concept",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      1
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "How is body mass index used to assess a healthy weight?",
+    "expected_keyword": "maintaining",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      3
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What is stages in childhood?",
+    "expected_keyword": "stages",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      14
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What are the physical and psychosocial needs of a newborn?",
+    "expected_keyword": "physical",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      17
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What are the bio mechanical factors related to posture?",
+    "expected_keyword": "mechanical",
+    "expected_chapter": 3,
+    "expected_book_page": [
+      23
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What is the centre of gravity of the human body?",
+    "expected_keyword": "centre",
+    "expected_chapter": 3,
+    "expected_book_page": [
+      23
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What are the basic skills in volleyball?",
+    "expected_keyword": "skills",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      40
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What is spiking?",
+    "expected_keyword": "spiking",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      40
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "How are athletics events grouped?",
+    "expected_keyword": "classification",
+    "expected_chapter": 5,
+    "expected_book_page": [
+      81
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What is track and field?",
+    "expected_keyword": "track",
+    "expected_chapter": 5,
+    "expected_book_page": [
+      82
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What is race walking?",
+    "expected_keyword": "race",
+    "expected_chapter": 5,
+    "expected_book_page": [
+      82
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What is road running?",
+    "expected_keyword": "road",
+    "expected_chapter": 5,
+    "expected_book_page": [
+      82
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What is cross-country running?",
+    "expected_keyword": "cross",
+    "expected_chapter": 5,
+    "expected_book_page": [
+      82
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "Why do sports need rules and regulations?",
+    "expected_keyword": "need",
+    "expected_chapter": 6,
+    "expected_book_page": [
+      111
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What are macronutrients and micronutrients?",
+    "expected_keyword": "macronutrients",
+    "expected_chapter": 7,
+    "expected_book_page": [
+      128
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What are macronutrients?",
+    "expected_keyword": "macronutrients",
+    "expected_chapter": 7,
+    "expected_book_page": [
+      128
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What are micronutrients?",
+    "expected_keyword": "micronutrients",
+    "expected_chapter": 7,
+    "expected_book_page": [
+      128
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What roles do the different types of teeth play in digestion?",
+    "expected_keyword": "teeth",
+    "expected_chapter": 8,
+    "expected_book_page": [
+      152
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What are salivary glands?",
+    "expected_keyword": "salivary",
+    "expected_chapter": 8,
+    "expected_book_page": [
+      152
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "HEALTH_SCIENCE_G-10_E",
+    "query": "What activities help improve cardiovascular fitness?",
+    "expected_keyword": "activities",
+    "expected_chapter": 9,
+    "expected_book_page": [
+      173
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What are carbohydrates?",
+    "expected_keyword": "carbohydrates",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      2
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What are monosaccharides?",
+    "expected_keyword": "monosaccharides",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      3
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What are disaccharides?",
+    "expected_keyword": "disaccharides",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      4
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "How are the magnitude and direction of displacement determined?",
+    "expected_keyword": "displacement",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      23,
+      50
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What is scalar quantity?",
+    "expected_keyword": "scalar",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      24
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What is vector quantity?",
+    "expected_keyword": "vector",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      24
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What is the planetary model of the atom?",
+    "expected_keyword": "planetary",
+    "expected_chapter": 3,
+    "expected_book_page": [
+      2
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "How does Newton’s second law relate force, mass, and acceleration?",
+    "expected_keyword": "acceleration",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      87,
+      88,
+      95,
+      97
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What effects can a force have on an object?",
+    "expected_keyword": "nature",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      84
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What happens to an object when an unbalanced force acts on it?",
+    "expected_keyword": "unbalanced",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      84,
+      85,
+      86
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "State and explain Newton’s first law.",
+    "expected_keyword": "newton",
+    "expected_chapter": 4,
+    "expected_book_page": [
+      85
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What is friction?",
+    "expected_keyword": "friction",
+    "expected_chapter": 5,
+    "expected_book_page": [
+      98
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "How do static, limiting, and dynamic friction differ?",
+    "expected_keyword": "static",
+    "expected_chapter": 5,
+    "expected_book_page": [
+      99
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "Why is the cell called the basic unit of life?",
+    "expected_keyword": "basic",
+    "expected_chapter": 6,
+    "expected_book_page": [
+      110
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What is cell organelles and structures present in a cell?",
+    "expected_keyword": "cell",
+    "expected_chapter": 6,
+    "expected_book_page": [
+      115
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What is relative atomic mass (ar)?",
+    "expected_keyword": "relative",
+    "expected_chapter": 7,
+    "expected_book_page": [
+      123
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "How is the atomic mass unit defined?",
+    "expected_keyword": "atomic",
+    "expected_chapter": 7,
+    "expected_book_page": [
+      124
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What does nutrition mean as a characteristic of living organisms?",
+    "expected_keyword": "nutrition",
+    "expected_chapter": 8,
+    "expected_book_page": [
+      143
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What is resultant force?",
+    "expected_keyword": "resultant",
+    "expected_chapter": 9,
+    "expected_book_page": [
+      156
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What is resultant of two collinear forces acting along the same direction?",
+    "expected_keyword": "resultant",
+    "expected_chapter": 9,
+    "expected_book_page": [
+      157
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What are resultant of two collinear forces acting along opposite directions?",
+    "expected_keyword": "resultant",
+    "expected_chapter": 9,
+    "expected_book_page": [
+      160
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "How does an ionic bond form?",
+    "expected_keyword": "ionic",
+    "expected_chapter": 10,
+    "expected_book_page": [
+      169
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What are chemical bonds?",
+    "expected_keyword": "chemical",
+    "expected_chapter": 10,
+    "expected_book_page": [
+      169
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P1_E",
+    "query": "What are • ionic compounds?",
+    "expected_keyword": "ionic",
+    "expected_chapter": 10,
+    "expected_book_page": [
+      173
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "Why do scientists classify organisms?",
+    "expected_keyword": "significance",
+    "expected_chapter": 13,
+    "expected_book_page": [
+      2
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What are the three domains used to classify organisms?",
+    "expected_keyword": "three",
+    "expected_chapter": 13,
+    "expected_book_page": [
+      3
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What is reproduction?",
+    "expected_keyword": "reproduction",
+    "expected_chapter": 14,
+    "expected_book_page": [
+      27
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What is asexual reproduction?",
+    "expected_keyword": "asexual",
+    "expected_chapter": 14,
+    "expected_book_page": [
+      27
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What is sexual reproduction?",
+    "expected_keyword": "sexual",
+    "expected_chapter": 14,
+    "expected_book_page": [
+      27
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What are bulbils?",
+    "expected_keyword": "bulbils",
+    "expected_chapter": 14,
+    "expected_book_page": [
+      29
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What are underground stems?",
+    "expected_keyword": "underground",
+    "expected_chapter": 14,
+    "expected_book_page": [
+      29
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What is artificial vegetative propagation?",
+    "expected_keyword": "artificial",
+    "expected_chapter": 14,
+    "expected_book_page": [
+      29
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What is 15.2 hydrostatic pressure?",
+    "expected_keyword": "hydrostatic",
+    "expected_chapter": 15,
+    "expected_book_page": [
+      64
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What is dependence of liquid pressure on the shape of the water column?",
+    "expected_keyword": "dependence",
+    "expected_chapter": 15,
+    "expected_book_page": [
+      66
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "How is pressure transmitted through a liquid?",
+    "expected_keyword": "transmission",
+    "expected_chapter": 15,
+    "expected_book_page": [
+      68
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What are chemical changes?",
+    "expected_keyword": "chemical",
+    "expected_chapter": 16,
+    "expected_book_page": [
+      87
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What are physical changes?",
+    "expected_keyword": "physical",
+    "expected_chapter": 16,
+    "expected_book_page": [
+      87
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What are reactants?",
+    "expected_keyword": "reactants",
+    "expected_chapter": 16,
+    "expected_book_page": [
+      87
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What are products?",
+    "expected_keyword": "products",
+    "expected_chapter": 16,
+    "expected_book_page": [
+      87
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "How does the surface area of a reactant affect reaction rate?",
+    "expected_keyword": "surface",
+    "expected_chapter": 17,
+    "expected_book_page": [
+      117
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What are • catalysts?",
+    "expected_keyword": "catalysts",
+    "expected_chapter": 17,
+    "expected_book_page": [
+      121
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What is 18.1 work?",
+    "expected_keyword": "work",
+    "expected_chapter": 18,
+    "expected_book_page": [
+      125
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What is kinetic energy?",
+    "expected_keyword": "kinetic",
+    "expected_chapter": 18,
+    "expected_book_page": [
+      128
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What is potential energy?",
+    "expected_keyword": "potential",
+    "expected_chapter": 18,
+    "expected_book_page": [
+      130
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What is instances where potential energy is used in daily life?",
+    "expected_keyword": "instances",
+    "expected_chapter": 18,
+    "expected_book_page": [
+      134
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What is current electricity?",
+    "expected_keyword": "current",
+    "expected_chapter": 19,
+    "expected_book_page": [
+      140
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What are conductors?",
+    "expected_keyword": "conductors",
+    "expected_chapter": 19,
+    "expected_book_page": [
+      143
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What is the difference between potential difference and electromotive force?",
+    "expected_keyword": "potential",
+    "expected_chapter": 19,
+    "expected_book_page": [
+      146
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What is polydactyly?",
+    "expected_keyword": "polydactyly",
+    "expected_chapter": 20,
+    "expected_book_page": [
+      173
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "SCIENCE_G-10_P2_E",
+    "query": "What is albinism?",
+    "expected_keyword": "albinism",
+    "expected_chapter": 20,
+    "expected_book_page": [
+      173
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "English_Literary_texts_G-10_E",
+    "query": "How does the wife describe the clown in The Clown’s Wife?",
+    "expected_keyword": "clown",
+    "expected_chapter": 1,
+    "expected_book_page": [
+      15
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "English_Literary_texts_G-10_E",
+    "query": "What does the Nightingale sacrifice in the story The Nightingale and the Rose?",
+    "expected_keyword": "thorn",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      24
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "English_Literary_texts_G-10_E",
+    "query": "Why did the student need a red rose in The Nightingale and the Rose?",
+    "expected_keyword": "dance",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      21
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "English_Literary_texts_G-10_E",
+    "query": "What happened during the bus attack described in the Colin Cowdrey Lecture?",
+    "expected_keyword": "shooting at the bus",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      28
+    ],
+    "filter": null
+  },
+  {
+    "document_name": "English_Literary_texts_G-10_E",
+    "query": "How did Kumar Sangakkara describe the resilience of the Sri Lankan team after the Lahore attack?",
+    "expected_keyword": "our spirit is strong",
+    "expected_chapter": 2,
+    "expected_book_page": [
+      29
+    ],
+    "filter": null
+  }
+]
