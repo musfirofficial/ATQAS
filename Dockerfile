@@ -11,6 +11,9 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /bin/uv
 
 WORKDIR /app
 
+# The tokenizer's file guard rejects hard-linked package data.
+ENV UV_LINK_MODE=copy
+
 # Pre-download dependencies for caching
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project

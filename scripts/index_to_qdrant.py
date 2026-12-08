@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import time
+from contextlib import ExitStack
 from pathlib import Path
 
 import httpx
@@ -21,6 +22,7 @@ from rag import (
     init_textbook_collection,
     upsert_chunks,
 )
+from rag.vector_store import close_qdrant_client
 
 EXTRACTED_DIR = ROOT_DIR / "data" / "extracted"
 
@@ -219,17 +221,19 @@ def main():
         print("Collection Mode   : RECREATE (Wiping old collection)")
     print("-" * 70)
 
-    # 2. Initialize persistent Qdrant client
-    client = get_qdrant_client()
-    init_textbook_collection(
-        client, collection_name=args.collection, recreate=args.recreate
-    )
-
     total_chunks_indexed = 0
     failures = 0
     start = time.monotonic()
     headers = {"X-Admin-Key": args.admin_key} if args.admin_key else {}
-    with httpx.Client(base_url=f"{args.api_url.rstrip('/')}/api/v1/", headers=headers, timeout=90) as api:
+    with ExitStack() as stack:
+        client = get_qdrant_client()
+        stack.callback(close_qdrant_client, client)
+        init_textbook_collection(
+            client, collection_name=args.collection, recreate=args.recreate
+        )
+        api = stack.enter_context(
+            httpx.Client(base_url=f"{args.api_url.rstrip('/')}/api/v1/", headers=headers, timeout=90)
+        )
         for idx, json_file in enumerate(target_files, 1):
             print(f"[{idx}/{len(target_files)}] Processing {json_file.name}")
             try:

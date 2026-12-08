@@ -50,7 +50,7 @@ def get_qdrant_client(
 
 def _get_qdrant_client(path, url, api_key):
     env_url = os.getenv("QDRANT_URL")
-    env_api_key = os.getenv("QDRANT_API_KEY")
+    env_api_key = os.getenv("QDRANT_API_KEY") or None
 
     effective_url = url or env_url
     if effective_url:

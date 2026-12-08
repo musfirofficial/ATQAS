@@ -1,0 +1,82 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: atqas
+      POSTGRES_USER: atqas
+      POSTGRES_PASSWORD: atqas-local
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atqas -d atqas"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  qdrant:
+    image: qdrant/qdrant:v1.19.0
+    volumes:
+      - qdrant-data:/qdrant/storage
+
+  backend:
+    build: .
+    env_file: .env.docker
+    environment:
+      DATABASE_URL: postgresql+asyncpg://atqas:atqas-local@postgres:5432/atqas
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_API_KEY: ""
+      API_URL: http://127.0.0.1:7860
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    ports:
+      - "127.0.0.1:8000:7860"
+    volumes:
+      - ./data:/app/data
+      - ./scripts:/app/scripts:ro
+      - ./eval:/app/eval
+      - model-cache:/app/.model_cache
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:7860/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  frontend:
+    image: node:22
+    working_dir: /app
+    command:
+      - sh
+      - -ec
+      - |
+        manifest_hash=$$(sha256sum package.json package-lock.json)
+        if [ ! -x node_modules/.bin/vite ] || [ "$$(cat node_modules/.manifest-hash 2>/dev/null || true)" != "$$manifest_hash" ]; then
+          npm ci
+          printf '%s\n' "$$manifest_hash" > node_modules/.manifest-hash
+        fi
+        exec npm run dev -- --host 0.0.0.0
+    environment:
+      VITE_API_BASE_URL: http://127.0.0.1:8000
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./frontend:/app
+      - frontend-dependencies:/app/node_modules
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173/').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      start_period: 2m
+      retries: 5
+
+volumes:
+  postgres-data:
+  qdrant-data:
+  model-cache:
+  frontend-dependencies:

@@ -22,8 +22,11 @@ data/extracted
 data/qdrant_db
 
 
-todo.md
+
 .agents
 node_modules/
 dist/
 .vercel/
+
+# Commit the local Docker environment template
+!.env.docker.example

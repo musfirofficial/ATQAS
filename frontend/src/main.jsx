@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
-  ArrowUp, AtSign, BookOpen, Globe2, LogOut, Menu, PanelLeftClose, PanelLeftOpen, MessageSquare, Plus, Search, Trash2, X,
+  ArrowUp, AtSign, BookOpen, Globe2, LogOut, Menu, PanelLeftClose, PanelLeftOpen, MessageSquare, Plus, Search, Settings, Trash2, X,
 } from "lucide-react";
+import { ThinkingOrb } from "thinking-orbs";
 import { createApi, getMention, readReply, searchBooks } from "./api.js";
 import Answer, { sourceName } from "./Answer.jsx";
 import "./styles.css";
@@ -189,6 +190,13 @@ function Composer({ scoped, catalog, refreshCatalog, disabled, onSend }) {
   </form>;
 }
 
+function ThinkingStatus() {
+  return <p className="thinking-status">
+    <ThinkingOrb state="breathing" size={20} theme="light" aria-hidden="true" />
+    <span>Thinking…</span>
+  </p>;
+}
+
 function Messages({ items, pending }) {
   const end = useRef(null);
   useEffect(() => { end.current?.scrollIntoView({ block: "end" }); }, [items]);
@@ -197,7 +205,8 @@ function Messages({ items, pending }) {
       <span className="message-author">{message.role === "user" ? "You" : "ATQAS"}</span>
       {message.textbook_title && <span className="message-book">@{message.textbook_title}</span>}
       {message.role === "user" ? <p>{message.content}</p> :
-        <Answer text={message.content || (pending && index === items.length - 1 ? "Thinking…" : "")}
+        pending && index === items.length - 1 && !message.content ? <ThinkingStatus /> :
+        <Answer text={message.content}
           citations={[...(message.sourceLabels || []), ...(message.citations || [])]} />}
       {message.citations?.length > 0 && <details className="citations"><summary>Sources ({message.citations.length})</summary>
         <ul>{message.citations.map((source) => <li key={source.source}>
@@ -265,26 +274,16 @@ function Workspace({ session, signOut }) {
     dialog.current.querySelector("input").focus();
   }
 
-  async function createChat(book) {
-    const chat = await api.json("/chats/", { method: "POST", body: book ? { textbook_id: book.textbook_id } : {} });
-    setChats((previous) => [chat, ...previous]);
-    return { ...chat, messages: [] };
-  }
-
-  async function startChat(book) {
-    setBusy(true);
+  function startChat(book) {
     setError("");
     setRetry(null);
-    try {
-      setActive(await createChat(book));
-      dialog.current.close();
-    } catch (error) {
-      setError(error.message);
-      dialog.current.close();
-      refreshCatalog();
-    } finally {
-      setBusy(false);
-    }
+    setActive({
+      ...emptyChat,
+      draftId: crypto.randomUUID(),
+      textbook_id: book?.textbook_id,
+      textbook_title: book?.title,
+    });
+    dialog.current.close();
   }
 
   async function openChat(chatId) {
@@ -328,7 +327,15 @@ function Workspace({ session, signOut }) {
     setRetry(null);
     let chat = turn.chat;
     try {
-      if (!chat.chat_id) chat = await createChat(null);
+      if (!chat.chat_id) {
+        const savedChat = await api.json("/chats/", {
+          method: "POST",
+          body: chat.textbook_id ? { textbook_id: chat.textbook_id } : {},
+          signal: controller.signal,
+        });
+        chat = { ...savedChat, messages: [] };
+        setChats((previous) => [savedChat, ...previous]);
+      }
       const original = chat.messages;
       const question = { role: "user", content: turn.body.content, textbook_title: turn.book?.title };
       let sourceLabels = [];
@@ -364,14 +371,13 @@ function Workspace({ session, signOut }) {
   }
 
   const welcome = !active.messages.length;
-  const composer = <Composer key={active.chat_id || "home"} scoped={active.textbook_title} catalog={catalog}
+  const composer = <Composer key={active.chat_id || active.draftId || "home"} scoped={active.textbook_title} catalog={catalog}
     refreshCatalog={refreshCatalog} disabled={locked} onSend={sendQuestion} />;
 
   return <div className={`workspace ${collapsed ? "rail-collapsed" : ""}`}>
     {sidebar && <button className="mobile-backdrop" aria-label="Close sidebar" onClick={() => setSidebar(false)} />}
     <aside id="chat-sidebar" className={`sidebar ${sidebar ? "open" : ""}`}>
       <div className="sidebar-heading">
-        <Brand />
         <button className="icon-button desktop-toggle" aria-controls="chat-sidebar" aria-expanded={!collapsed}
           aria-label={collapsed ? "Expand chat history" : "Collapse chat history"}
           title={collapsed ? "Expand chat history" : "Collapse chat history"}
@@ -381,7 +387,14 @@ function Workspace({ session, signOut }) {
           }}>{collapsed ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}</button>
         <button className="icon-button mobile-toggle" aria-label="Close chat history" onClick={() => setSidebar(false)}><PanelLeftClose size={20} /></button>
       </div>
-      <button className="button sidebar-new" aria-label="New chat" title="New chat" onClick={openPicker} disabled={locked}><Plus size={18} /><span>New chat</span></button>
+      <Brand />
+      <div className="sidebar-actions">
+        <button className="sidebar-action create-chat" aria-label="Create chat" title="Create chat"
+          onClick={openPicker} disabled={locked}><Plus size={19} /><span>Create</span></button>
+        <button className="sidebar-action" aria-label="Settings" title="Settings" disabled>
+          <Settings size={19} /><span>Settings</span>
+        </button>
+      </div>
       <nav aria-label="Chat history">
         <h2>Recent chats</h2>
         {!chats.length && <p>No chats yet</p>}
@@ -401,7 +414,7 @@ function Workspace({ session, signOut }) {
     </aside>
     <main className="main">
       <header className="topbar">
-        <button className="icon-button mobile-toggle" aria-label="Show chat history" aria-expanded={sidebar} onClick={() => setSidebar(!sidebar)}><Menu size={23} /></button>
+        <button className="icon-button mobile-toggle" aria-label="Show chat history" aria-controls="chat-sidebar" aria-expanded={sidebar} onClick={() => setSidebar(!sidebar)}><Menu size={23} /></button>
         <div className="chat-context">
           {active.textbook_id ? <BookOpen size={16} /> : <Globe2 size={16} />}
           <span>{active.textbook_title || "All textbooks"}</span>
