@@ -1,8 +1,8 @@
 <h1 align="center">ATQAS</h1>
 
-<p align="center">
+<h1 align="center">
   <strong>Automated Textbook Question Answering System</strong>
-</p>
+</h1>
 
 ATQAS is a textbook-based question answering system designed for Sri Lankan
 school students below Grade 11. It enables students to ask questions based
